@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE Workspace>
+<Workspace xmlns="http://www.qlcplus.org/Workspace">
+ <Engine>
+  <InputOutputMap>
+   <Universe Name="Universe 1" ID="0">
+    <!-- Main lighting -->
+    <Input Plugin="Loopback" UID="Loopback 2" Line="1"/>
+    <Output Plugin="ArtNet" UID="192.0.2.2" Line="7"/>
+   </Universe>
+   <Universe Name="Universe 2 - Cue Control" ID="1">
+    <Input Plugin="Loopback" UID="Loopback 1" Line="0"/>
+    <Output Plugin="Loopback" UID="Loopback 1" Line="0"/>
+   </Universe>
+  </InputOutputMap>
+  <Function ID="0" Type="Scene" Name="Opening cue"/>
+ </Engine>
+ <VirtualConsole>
+  <Frame>
+   <Label Caption="&lt;style&gt;&#10;.cue { color: red; }&#10;&lt;/style&gt;&#10;&lt;script&gt;&#13;&#10;// Keep this newline&#10;&#9;if (ready &amp;&amp; enabled) show(&quot;GO&quot;);&#10;&lt;/script&gt;"/>
+   <Button Caption="Next cue"><Input Universe="1" Channel="0"/></Button>
+  </Frame>
+ </VirtualConsole>
+</Workspace>

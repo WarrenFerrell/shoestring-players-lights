@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE Workspace>
+<Workspace xmlns="http://www.qlcplus.org/Workspace">
+ <Engine>
+  <InputOutputMap>
+   <Universe Name="Universe 1 on Pi" ID="0" Passthrough="True">
+    <Input Plugin="ArtNet" UID="192.0.2.3" Line="5" Profile="None"/>
+    <Output Plugin="DMX USB" UID="FT232R USB UART (S/N: pi-adapter)" Line="2"/>
+   </Universe>
+  </InputOutputMap>
+ </Engine>
+</Workspace>
