@@ -131,7 +131,7 @@ live_hash=$(digest < "$workspace") || fail 'Could not hash the current Pi worksp
 stage_hash=$(digest < "$stage") || fail 'Could not hash the uploaded workspace.'
 [[ $stage_hash == "$new_hash" ]] || fail 'Uploaded file checksum mismatch; nothing installed.'
 
-backup="${workspace}.bak-${token}"
+backup="${workspace}.bak"
 cp --preserve=mode,timestamps -- "$workspace" "$backup_stage" || fail 'Could not copy the Pi workspace for backup.'
 # Ensure the local snapshot and the Pi's rollback backup are identical even
 # if QLC+ saves the live workspace between the earlier hash check and this copy.
@@ -139,7 +139,7 @@ backup_hash=$(digest < "$backup_stage") || fail 'Could not hash the Pi workspace
 [[ $backup_hash == "$previous_hash" ]] ||
     fail 'Pi workspace changed while taking the backup; nothing installed. Run deployment again.'
 mv -fT -- "$backup_stage" "$backup" || fail 'Could not finalize the Pi workspace backup.'
-printf 'Backup: %s\n' "$backup"
+printf 'Rolling backup: %s\n' "$backup"
 # Stop before swapping so an exiting process cannot overwrite the new file.
 if ! change_service stop; then
     printf 'Could not stop %s; the workspace was not replaced.\n' "$service" >&2

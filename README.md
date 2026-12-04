@@ -21,7 +21,7 @@ Run from the repository root in PowerShell 7:
 
 Development adds an Art-Net input on Universe 1 and enables passthrough to the Pi's USB adapter, even if neither setting is present in the saved Pi workspace. Production removes that input and disables passthrough so the Pi runs the show locally. Both preserve Universe 2's cue-control loopback and leave the laptop workspace untouched.
 
-Before installing, the script backs up the Pi's current workspace to `<workspace>.bak-<token>`. If installation or the restart check fails after the service stops, the script restores the backup and attempts to restart QLC+.
+Before installing, the script atomically replaces a single rolling backup on the Pi at `<workspace>.bak`. If installation or the restart check fails after the service stops, the script restores that backup and attempts to restart QLC+. Older `.bak-*` files from previous script versions are not deleted.
 
 Each run that prepares a workspace prints its own timestamped folder under `build/` in the repository. `configured.qxw` is the file used for upload. `pi-backup.qxw` is the workspace downloaded from the Pi before deployment; the script verifies that the Pi's rollback backup matches it byte for byte before replacing anything. Local artifacts are kept even if installation fails. Fully offline preparation creates only `configured.qxw`, since it does not read from the Pi.
 
