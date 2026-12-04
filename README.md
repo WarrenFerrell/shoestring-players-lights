@@ -2,42 +2,54 @@
 
 ## Requirements
 
-- Laptop: Python 3.7+ and OpenSSH (`ssh` and `scp`) on your PATH. No Python packages to install.
-- Raspberry Pi: QLC+ 4, Python 3.7+, SSH access, and a systemd service whose `ExecStart` opens the absolute workspace path with `-o` or `--open`. The SSH user must own the workspace and be able to write to its directory. For a system service, it also needs non-interactive `sudo` permission to stop and restart that service.
+- Laptop: PowerShell 7 (`pwsh`), Python 3.7+ (`python` on PATH), and OpenSSH (`ssh` and `scp`). Python only modifies the workspace XML and needs no extra packages.
+- Raspberry Pi: QLC+ 4, SSH access, Bash, and the standard Linux tools (including `flock`, `base64`, and `sha256sum`). No Python or PowerShell is needed on the Pi. The systemd service's `ExecStart` must open the absolute workspace path with `-o` or `--open`. The SSH user must own the workspace and be able to write to its directory. For a system service, it also needs `sudo` permission to stop and restart that service.
 - Before deploying, configure a working **DMX USB output on Universe 1** in QLC+ on the target Pi and save the workspace there. If you change adapters, select the new output in QLC+ and save again; neither script needs to change.
 
-[OnPiWorkspaceExample.qxw](OnPiWorkspaceExample.qxw) shows one Pi's saved mapping: `UID="FT232R USB UART (S/N: BH00RY7P)"` and `Line="0"`. The adapter UID (including its serial number) and USB output line can vary. Both scripts copy the entire saved `DMX USB` output from the target Pi, or from the file supplied with `--pi-workspace`. They don't use the checked-in example by default.
+The adapter UID (for example, `FT232R USB UART (S/N: …)`) and USB output line can vary. Both scripts copy the entire saved `DMX USB` output from the target Pi, or from the file supplied with `-PiWorkspace`.
 
 ## Deploy from the laptop
 
-Run from the repository root:
+Both scripts read their deployment settings from [qlc_deploy/Settings.psd1](qlc_deploy/Settings.psd1). Edit that file to change the laptop workspace, SSH target, remote workspace, service, or Art-Net settings. Relative `Workspace` paths are relative to the repository root.
 
-```sh
-python deploy-development.py Aladdin.qxw
-python deploy-production.py Aladdin.qxw
+Run from the repository root in PowerShell 7:
+
+```powershell
+./deploy-development.ps1
+./deploy-production.ps1
 ```
 
-Development adds an Art-Net input on Universe 1 and enables passthrough to the Pi's USB adapter. Production removes that input and disables passthrough so the Pi runs the show locally. Both preserve Universe 2's cue-control loopback and leave the laptop workspace untouched.
+Development adds an Art-Net input on Universe 1 and enables passthrough to the Pi's USB adapter, even if neither setting is present in the saved Pi workspace. Production removes that input and disables passthrough so the Pi runs the show locally. Both preserve Universe 2's cue-control loopback and leave the laptop workspace untouched.
 
 Before installing, the script backs up the Pi's current workspace to `<workspace>.bak-<token>`. If installation or the restart check fails after the service stops, the script restores the backup and attempts to restart QLC+.
 
+Each run that prepares a workspace prints its own timestamped folder under `build/` in the repository. `configured.qxw` is the file used for upload. `pi-backup.qxw` is the workspace downloaded from the Pi before deployment; the script verifies that the Pi's rollback backup matches it byte for byte before replacing anything. Local artifacts are kept even if installation fails. Fully offline preparation creates only `configured.qxw`, since it does not read from the Pi.
+
 ### Laptop Art-Net setup
 
-In the laptop's QLC+ **Inputs/Outputs** tab, set the **Universe 1 output** to Art-Net. Set the destination to the Pi's LAN IPv4 address and select **Art-Net universe 0**. This Art-Net number is separate from the Pi's saved USB output line. Keep cues stopped on the Pi while using the laptop to drive the lights.
+In the laptop's QLC+ **Inputs/Outputs** tab, set **Universe 1 output** to Art-Net and set the destination to the Pi's LAN IPv4 address. Match the laptop's Art-Net universe to `ArtNetUniverse` in the settings (default `0`); this number is separate from the Pi's saved USB output line. A blank `ArtNetInterface` uses the Pi's SSH address. Set it to the Pi's LAN IPv4 address if the SSH address is different or not IPv4. Keep cues stopped on the Pi while using the laptop to drive the lights.
 
-### Defaults and overrides
+### Prepare without installing
 
-- `--target`: `lights@shoestring.local`; set to `user@hostname` or `user@IPv4` to override it.
-- `--service`: `qlcplus.service`; add `--user-service` for a user unit instead of the default system unit.
-- `--remote-workspace`: `/home/lights/Aladdin.qxw`; override with the absolute `.qxw` path that the service loads.
-- `--artnet-interface`: development only. By default, uses the Pi's address from the SSH connection. Supply the Pi's LAN IPv4 address explicitly if the SSH address is different or not IPv4.
-- `--output FILE`: save a local copy. With `--prepare-only`, it is required and nothing is uploaded or restarted. Add `--pi-workspace FILE` to use a local copy of the Pi's saved workspace without connecting over SSH:
+`-PrepareOnly` writes to `build/` without uploading or restarting. Add `-PiWorkspace FILE` to use a local copy of the Pi's saved workspace without connecting. `-Output FILE` optionally saves an additional copy outside the run folder.
 
-```sh
-python deploy-development.py Aladdin.qxw --prepare-only --pi-workspace saved-pi.qxw --artnet-interface 192.0.2.10 --output Aladdin-development.qxw
+```powershell
+./deploy-development.ps1 -PrepareOnly -PiWorkspace saved-pi.qxw
 ```
 
-Replace `192.0.2.10` with the Pi's actual IPv4 address. For offline production, use `deploy-production.py` and omit `--artnet-interface`.
+For offline development, set `ArtNetInterface` to the Pi's IPv4 address in `Settings.psd1` first. Production does not need an Art-Net address.
+
+### Sudo and interactive prompts
+
+For system services, the install uses `ssh -t` so `sudo` can prompt on the Pi. If sudo rejects the stop command, the backup remains and the active workspace is not replaced. Set `UserService` to `$true` only if QLC+ is already configured as a user service; that mode does not use sudo.
+
+For an unattended install, set `SudoNonInteractive` to `$true`. An administrator can use `sudo visudo -f /etc/sudoers.d/qlcplus-deploy` on the Pi to grant passwordless access to just the required commands:
+
+```sudoers
+lights ALL=(root) NOPASSWD: /usr/bin/systemctl stop qlcplus.service, /usr/bin/systemctl restart qlcplus.service
+```
+
+Adjust the SSH username, service name, and `systemctl` path (check `command -v systemctl` on the Pi) if they differ.
 
 ## Tests
 

@@ -3,7 +3,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from xml.dom import minidom
 
-from qlc_deploy.common import configure
+from qlc_deploy.workspace import configure, configure_files
 
 FIXTURES = Path(__file__).parent / "fixtures"
 NS = "http://www.qlcplus.org/Workspace"
@@ -27,18 +27,20 @@ class WorkspaceXmlTests(unittest.TestCase):
         self.assertEqual(outputs[0].toxml(), saved.getElementsByTagNameNS(NS, "Output")[0].toxml())
 
     def test_development_replaces_mapping_and_enables_passthrough(self):
-        configured = configure(self.laptop, self.pi, "development", PI_IP)
-        target = universe_one(minidom.parseString(configured))
-        self.assertEqual(target.getAttribute("Passthrough"), "True")
-        inputs = target.getElementsByTagNameNS(NS, "Input")
-        self.assertEqual(len(inputs), 1)
-        self.assertEqual(dict(inputs[0].attributes.items()), {
-            "Plugin": "ArtNet",
-            "UID": PI_IP,
-            "Line": "0",
-            "Profile": "None",
-        })
-        self.assert_saved_usb_output(target)
+        for line in (0, 9):
+            with self.subTest(line=line):
+                configured = configure(self.laptop, self.pi, "development", PI_IP, artnet_universe=line)
+                target = universe_one(minidom.parseString(configured))
+                self.assertEqual(target.getAttribute("Passthrough"), "True")
+                inputs = target.getElementsByTagNameNS(NS, "Input")
+                self.assertEqual(len(inputs), 1)
+                self.assertEqual(dict(inputs[0].attributes.items()), {
+                    "Plugin": "ArtNet",
+                    "UID": PI_IP,
+                    "Line": str(line),
+                    "Profile": "None",
+                })
+                self.assert_saved_usb_output(target)
 
     def test_production_removes_input_and_disables_passthrough(self):
         configured = configure(self.laptop, self.pi, "production", None)
@@ -61,7 +63,7 @@ class WorkspaceXmlTests(unittest.TestCase):
         original = without_replaced_mapping(self.laptop)
         for mode, interface in (("development", PI_IP), ("production", None)):
             with self.subTest(mode=mode):
-                configured = configure(self.laptop, self.pi, mode, interface)
+                configured = configure(self.laptop, self.pi, mode, interface, artnet_universe=0)
                 self.assertEqual(without_replaced_mapping(configured), original)
 
     def test_embedded_css_and_javascript_keep_attribute_whitespace(self):
@@ -72,7 +74,7 @@ class WorkspaceXmlTests(unittest.TestCase):
         )
         for mode, interface in (("development", PI_IP), ("production", None)):
             with self.subTest(mode=mode):
-                configured = configure(self.laptop, self.pi, mode, interface)
+                configured = configure(self.laptop, self.pi, mode, interface, artnet_universe=0)
                 reloaded = minidom.parseString(configured)
                 label = reloaded.getElementsByTagNameNS(NS, "Label")[0]
                 self.assertEqual(label.getAttribute("Caption"), expected)
@@ -86,7 +88,28 @@ class WorkspaceXmlTests(unittest.TestCase):
             pi.write_bytes(self.pi)
             for mode, interface in (("development", PI_IP), ("production", None)):
                 with self.subTest(mode=mode):
+                    staged = directory / "configured.qxw"
                     copy = directory / (mode + ".qxw")
-                    copy.write_bytes(configure(laptop.read_bytes(), pi.read_bytes(), mode, interface))
+                    configure_files(laptop, pi, mode, interface, staged, copy_to=copy, artnet_universe=0)
+                    self.assertEqual(copy.read_bytes(), staged.read_bytes())
+                    self.assertEqual(staged.read_bytes(), configure(self.laptop, self.pi, mode, interface, artnet_universe=0))
                     self.assertEqual(laptop.read_bytes(), self.laptop)
                     self.assertEqual(pi.read_bytes(), self.pi)
+
+    def test_refuses_to_write_either_source_as_an_output(self):
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            laptop = directory / "laptop.qxw"
+            pi = directory / "pi.qxw"
+            staged = directory / "configured.qxw"
+            laptop.write_bytes(self.laptop)
+            pi.write_bytes(self.pi)
+            for source in (laptop, pi):
+                with self.subTest(source=source.name):
+                    with self.assertRaisesRegex(ValueError, "must not overwrite"):
+                        configure_files(laptop, pi, "production", None, source)
+                    with self.assertRaisesRegex(ValueError, "must not overwrite"):
+                        configure_files(laptop, pi, "production", None, staged, copy_to=source)
+            self.assertFalse(staged.exists())
+            self.assertEqual(laptop.read_bytes(), self.laptop)
+            self.assertEqual(pi.read_bytes(), self.pi)

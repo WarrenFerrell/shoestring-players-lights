@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE Workspace>
 <Workspace xmlns="http://www.qlcplus.org/Workspace" CurrentWindow="VirtualConsole">
  <Creator>
@@ -11,11 +11,15 @@
    <BeatGenerator BeatType="Disabled" BPM="0"/>
    <NetworkServer Type="Native" AutoStart="False" Name="" Password=""/>
    <Universe Name="Universe 1" ID="0">
-    <Output Plugin="DMX USB" UID="FT232R USB UART (S/N: BH00RY7P)" Line="0"/>
+    <Output Plugin="ArtNet" UID="192.168.50.205" Line="9">
+     <PluginParameters outputIP="192.168.50.1"/>
+    </Output>
    </Universe>
    <Universe Name="Universe 2 - Cue Control" ID="1">
     <Input Plugin="Loopback" UID="Loopback 1" Line="0"/>
-    <Output Plugin="Loopback" UID="Loopback 1" Line="0"/>
+    <Output Plugin="Loopback" UID="Loopback 1" Line="0">
+     <PluginParameters UniverseChannels="1"/>
+    </Output>
    </Universe>
    <Universe Name="Universe 3" ID="2"/>
    <Universe Name="Universe 4" ID="3"/>
@@ -35,25 +39,21 @@
    <Model>LED PAR 7X10W 5in1</Model>
    <Mode>9 Channel</Mode>
    <ID>1</ID>
-   <Name>Scanner 3</Name>
+   <Name>Scanner 2</Name>
    <Universe>0</Universe>
-   <Address>32</Address>
+   <Address>9</Address>
    <Channels>9</Channels>
   </Fixture>
   <Fixture>
    <Manufacturer>Generic</Manufacturer>
    <Model>Generic</Model>
-   <Mode>Generic</Mode>
+   <Mode>1 Channel</Mode>
    <ID>2</ID>
    <Name>Next Cue Trigger (internal)</Name>
    <Universe>1</Universe>
    <Address>0</Address>
    <Channels>1</Channels>
   </Fixture>
-  <Function ID="13" Type="Scene" Name="Next Cue Trigger (internal)">
-   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
-   <FixtureVal ID="2">0,255</FixtureVal>
-  </Function>
   <Function ID="0" Type="Scene" Name="Blackout">
    <Speed FadeIn="0" FadeOut="0" Duration="0"/>
    <FixtureVal ID="0">0,0</FixtureVal>
@@ -144,6 +144,10 @@
    <Step Number="32" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.50: COLOR CHANGE, no blackout - Jafar and Iago disappear; before Aladdin: &quot;See ya... wouldn't wanna be ya!&quot; Hold through ending and ALL bows.">11</Step>
    <Step Number="33" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.56: FINAL BLACKOUT - final musical button after ALL bows; DJINN make EVERYONE disappear. End of show: do not press Next again.">0</Step>
   </Function>
+  <Function ID="13" Type="Scene" Name="Next Cue Trigger (internal)">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="2">0,255</FixtureVal>
+  </Function>
  </Engine>
  <VirtualConsole>
   <Frame Caption="">
@@ -174,10 +178,10 @@
      <ForegroundColor>4294967295</ForegroundColor>
      <BackgroundColor>4278222912</BackgroundColor>
      <BackgroundImage>None</BackgroundImage>
-     <Font>Arial,24,-1,5,75,0,0,0,0,0</Font>
+     <Font>Arial,24,-1,5,700,0,0,0,0,0,0,0,0,0,0,1</Font>
     </Appearance>
     <Function ID="13"/>
-    <Action>Flash</Action>
+    <Action Override="0" ForceLTP="0">Flash</Action>
     <Intensity Adjust="False">100</Intensity>
    </Button>
    <CueList Caption="Aladdin" ID="1">
@@ -187,7 +191,7 @@
      <ForegroundColor>Default</ForegroundColor>
      <BackgroundColor>Default</BackgroundColor>
      <BackgroundImage>None</BackgroundImage>
-     <Font>Segoe UI,16,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,Regular</Font>
+     <Font>Segoe UI,16,-1,5,400,0,0,0,0,0,0,0,0,0,0,1</Font>
     </Appearance>
     <Chaser>12</Chaser>
     <NextPrevBehavior>0</NextPrevBehavior>
@@ -202,7 +206,7 @@
     <Stop/>
    </CueList>
    <Label Caption="&lt;style&gt;/* Shoestring web display; embedded in this project only. */&#10;.vccuelist[id=&quot;1&quot;] {position:fixed!important;left:50px!important;top:50px!important;width:calc(100vw - 60px)!important;height:calc(84vh - 70px)!important;box-sizing:border-box;background:#fff!important;}&#10;.vccuelist[id=&quot;1&quot;] div[style*=&quot;overflow: scroll&quot;] {height:calc(84vh - 164px)!important;overflow:auto!important;}&#10;#fadePanel1, #fade1 {display:none!important;}&#10;#cueTable1 {table-layout:fixed;font-size:4vw!important;line-height:1.25;}&#10;#cueTable1 th, #cueTable1 td {padding:0.65vw!important;overflow-wrap:break-word;}&#10;#cueTable1 th {position:sticky;top:0;z-index:1;}&#10;#cueTable1 th:nth-child(1) {width:6%;}&#10;#cueTable1 th:nth-child(2) {width:25%;}&#10;#cueTable1 td:nth-child(2) {font-size:3.2vw;}&#10;#cueTable1 th:nth-child(3), #cueTable1 td:nth-child(3),&#10;#cueTable1 th:nth-child(4), #cueTable1 td:nth-child(4),&#10;#cueTable1 th:nth-child(5), #cueTable1 td:nth-child(5) {display:none;}&#10;.vccuelist[id=&quot;1&quot;] .vccuelistButton {height:60px!important;box-sizing:border-box;display:flex;align-items:center;justify-content:center;}&#10;.vccuelist[id=&quot;1&quot;] .vccuelistButton img {width:48px!important;}&#10;a.vcbutton[id=&quot;0&quot;], a.vcbutton[id=&quot;2&quot;] {position:fixed!important;top:auto!important;bottom:2vh!important;height:12vh!important;font-size:4.5vw!important;font-weight:bold;z-index:2;touch-action:manipulation;}&#10;a.vcbutton[id=&quot;0&quot;] {left:50px!important;width:calc(44vw - 25px)!important;}&#10;a.vcbutton[id=&quot;2&quot;] {left:calc(44vw + 35px)!important;width:calc(56vw - 45px)!important;}&#10;#lbl3 {display:none!important;}&#10;@media (min-width:1100px) {#cueTable1 {font-size:32px!important;} #cueTable1 td:nth-child(2) {font-size:26px;} a.vcbutton[id=&quot;0&quot;], a.vcbutton[id=&quot;2&quot;] {font-size:36px!important;}}&#10;&lt;/style&gt;" ID="3">
-    <WindowState Visible="True" X="479" Y="639" Width="1" Height="1"/>
+    <WindowState Visible="True" X="479" Y="639" Width="20" Height="20"/>
     <Appearance>
      <FrameStyle>None</FrameStyle>
      <ForegroundColor>Default</ForegroundColor>

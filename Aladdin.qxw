@@ -39,9 +39,9 @@
    <Model>LED PAR 7X10W 5in1</Model>
    <Mode>9 Channel</Mode>
    <ID>1</ID>
-   <Name>Scanner 3</Name>
+   <Name>Scanner 2</Name>
    <Universe>0</Universe>
-   <Address>32</Address>
+   <Address>9</Address>
    <Channels>9</Channels>
   </Fixture>
   <Fixture>

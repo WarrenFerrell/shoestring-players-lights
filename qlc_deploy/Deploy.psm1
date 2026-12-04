@@ -1,0 +1,215 @@
+function Get-DeploymentTool {
+    param([string] $Name)
+
+    $application = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+    if (-not $application) {
+        throw "Required command '$Name' was not found on PATH."
+    }
+    return $application.Source
+}
+
+function Get-WorkspacePath {
+    param([string] $Path)
+
+    $file = Get-Item -LiteralPath $Path
+    if ($file -isnot [IO.FileInfo]) {
+        throw "Not a workspace file: $Path"
+    }
+    return $file.FullName
+}
+
+function Invoke-PiHelper {
+    param(
+        [string] $Ssh,
+        [string] $Target,
+        [string] $Payload,
+        [string[]] $PiArguments,
+        [switch] $AllocateTerminal
+    )
+
+    # SSH passes a command to the remote login shell. Only join validated
+    # shell-safe tokens; the script itself is transported as base64.
+    foreach ($argument in $PiArguments) {
+        if ($argument -cnotmatch '\A[A-Za-z0-9_@./-]+\z') {
+            throw 'Invalid argument for the Pi helper.'
+        }
+    }
+    $command = "printf '%s' '$Payload' | base64 -d | bash -s -- $($PiArguments -join ' ')"
+    $sshOptions = @()
+    if ($AllocateTerminal) {
+        $sshOptions += '-t'
+    }
+    & $Ssh @sshOptions -- $Target $command
+    if ($LASTEXITCODE -ne 0) {
+        throw "Pi $($PiArguments[0]) over SSH to $Target failed (exit $LASTEXITCODE)."
+    }
+}
+
+function Invoke-QlcDeploy {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] [ValidateSet('development', 'production')] [string] $Mode,
+        [switch] $PrepareOnly,
+        [string] $PiWorkspace,
+        [string] $Output
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $PSNativeCommandUseErrorActionPreference = $false
+    $settings = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot 'Settings.psd1')
+    $repoRoot = Split-Path -Parent $PSScriptRoot
+    $workspace = $settings.Workspace
+    $target = $settings.Target
+    $service = $settings.Service
+    $remoteWorkspace = $settings.RemoteWorkspace
+    $artNetInterface = $settings.ArtNetInterface
+    $artNetUniverse = $settings.ArtNetUniverse
+    if ($target -cnotmatch '\A[A-Za-z0-9_.-]+@[A-Za-z0-9][A-Za-z0-9_.-]*\z') {
+        throw 'Target in Settings.psd1 must be user@hostname or user@IPv4.'
+    }
+    if ($service -cnotmatch '\A[A-Za-z0-9_@.][A-Za-z0-9_@.-]*\z') {
+        throw 'Invalid Service in Settings.psd1.'
+    }
+    if ($remoteWorkspace -cnotmatch '\A/[A-Za-z0-9_./-]+\.qxw\z' -or
+        ($remoteWorkspace -split '/') -contains '..') {
+        throw 'RemoteWorkspace in Settings.psd1 must be an absolute .qxw path without spaces or special characters.'
+    }
+    if (-not $workspace) {
+        throw 'Set Workspace in Settings.psd1 to the laptop workspace path.'
+    }
+    if ($Mode -eq 'development' -and ($artNetUniverse -isnot [int] -or $artNetUniverse -lt 0 -or $artNetUniverse -gt 32767)) {
+        throw 'ArtNetUniverse in Settings.psd1 must be an integer from 0 to 32767.'
+    }
+    if ($PiWorkspace -and -not $PrepareOnly) {
+        throw '-PiWorkspace is only for offline -PrepareOnly.'
+    }
+    if ($Mode -eq 'development' -and $PiWorkspace -and -not $artNetInterface) {
+        throw 'Set ArtNetInterface in Settings.psd1 to the Pi IPv4 address for offline development.'
+    }
+
+    if (-not [IO.Path]::IsPathFullyQualified($workspace)) {
+        $workspace = Join-Path $repoRoot $workspace
+    }
+    $workspacePath = Get-WorkspacePath $workspace
+    if ($Output) {
+        $provider = $null
+        $drive = $null
+        $outputPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath(
+            $Output, [ref] $provider, [ref] $drive)
+        if ($provider.Name -ne 'FileSystem') {
+            throw '-Output must be a filesystem path.'
+        }
+    }
+
+    $python = Get-DeploymentTool 'python'
+    if ($PiWorkspace) {
+        $savedPath = Get-WorkspacePath $PiWorkspace
+    } else {
+        $ssh = Get-DeploymentTool 'ssh'
+        if (-not $PrepareOnly) {
+            $scp = Get-DeploymentTool 'scp'
+        }
+        $scope = if ($settings.UserService) {
+            'user'
+        } elseif ($settings.SudoNonInteractive) {
+            'system-noninteractive'
+        } else {
+            'system'
+        }
+        $piOptions = @($remoteWorkspace, $service, $scope)
+        $script = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'pi-deploy.sh')).Replace("`r`n", "`n")
+        $payload = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($script))
+        Write-Host 'Checking Pi service and reading its saved USB mapping...'
+        $reply = Invoke-PiHelper -Ssh $ssh -Target $target -Payload $payload -PiArguments (@('inspect') + $piOptions)
+        $info = ConvertFrom-Json -InputObject ($reply -join "`n")
+        $savedBytes = [Convert]::FromBase64String($info.workspace)
+        $stream = [IO.MemoryStream]::new($savedBytes, $false)
+        try {
+            $previousHash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash.ToLowerInvariant()
+        } finally {
+            $stream.Dispose()
+        }
+        if ($previousHash -cne $info.sha256) {
+            throw 'Saved Pi workspace checksum mismatch.'
+        }
+        if (-not $artNetInterface) {
+            $artNetInterface = $info.interface
+        }
+    }
+
+    $token = [guid]::NewGuid().ToString('N')
+    $timestamp = [DateTime]::UtcNow.ToString("yyyyMMdd-HHmmss'Z'", [Globalization.CultureInfo]::InvariantCulture)
+    $buildRoot = Join-Path $repoRoot 'build'
+    $buildPath = Join-Path $buildRoot "$timestamp-$Mode-$token"
+    $null = [IO.Directory]::CreateDirectory($buildPath)
+    Write-Host "Build artifacts: $buildPath"
+    if (-not $PiWorkspace) {
+        $savedPath = Join-Path $buildPath 'pi-backup.qxw'
+        $partialPath = "$savedPath.partial"
+        try {
+            [IO.File]::WriteAllBytes($partialPath, $savedBytes)
+            [IO.File]::Move($partialPath, $savedPath)
+        } finally {
+            if ([IO.File]::Exists($partialPath)) {
+                Remove-Item -LiteralPath $partialPath -ErrorAction SilentlyContinue
+            }
+        }
+    }
+    if ($Mode -eq 'development' -and -not $artNetInterface) {
+        throw 'Set ArtNetInterface in Settings.psd1 to the Pi IPv4 address.'
+    }
+
+    $configuredPath = Join-Path $buildPath 'configured.qxw'
+    $xmlArguments = @("--mode=$Mode", "--workspace=$workspacePath", "--pi-workspace=$savedPath",
+        "--output=$configuredPath")
+    if ($Mode -eq 'development') {
+        $xmlArguments += @("--artnet-interface=$artNetInterface", "--artnet-universe=$artNetUniverse")
+    }
+    if ($Output) {
+        $xmlArguments += "--copy-to=$outputPath"
+    }
+    & $python -B (Join-Path $PSScriptRoot 'workspace.py') @xmlArguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not prepare workspace XML (exit $LASTEXITCODE)."
+    }
+    Write-Host "Configured workspace: $configuredPath"
+    if ($Output) {
+        Write-Host "Configured copy: $outputPath"
+    }
+    if ($PrepareOnly) {
+        Write-Host 'Prepared only; nothing uploaded or restarted.'
+        return
+    }
+
+    $remoteParent = $remoteWorkspace.Substring(0, $remoteWorkspace.LastIndexOf('/'))
+    $stage = "$remoteParent/.qlc-deploy-$token.qxw"
+    $newHash = (Get-FileHash -LiteralPath $configuredPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    try {
+        Write-Host "Uploading $Mode workspace..."
+        Push-Location -LiteralPath $buildPath
+        try {
+            # A relative filename avoids SCP interpreting a Windows drive letter as a hostname.
+            & $scp -- 'configured.qxw' "${target}:$stage"
+            if ($LASTEXITCODE -ne 0) {
+                throw "Workspace upload to $target failed (exit $LASTEXITCODE)."
+            }
+        } finally {
+            Pop-Location
+        }
+        $installArguments = @('install') + $piOptions + @($token, $previousHash, $newHash)
+        Invoke-PiHelper -Ssh $ssh -Target $target -Payload $payload -PiArguments $installArguments -AllocateTerminal:($scope -eq 'system')
+        if ($Mode -eq 'development') {
+            Write-Host "Laptop: Universe 1 Art-Net output -> $artNetInterface, Art-Net universe $artNetUniverse. Keep Pi cues stopped when testing."
+        }
+    } finally {
+        try {
+            $cleanupArguments = @('cleanup') + $piOptions + @($token)
+            Invoke-PiHelper -Ssh $ssh -Target $target -Payload $payload -PiArguments $cleanupArguments
+        } catch {
+            Write-Warning "Could not clean up remote staging files: $($_.Exception.Message)"
+        }
+    }
+}
+
+Export-ModuleMember -Function Invoke-QlcDeploy

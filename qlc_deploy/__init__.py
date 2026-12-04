@@ -1,1 +1,1 @@
-"""QLC+ deployment helpers."""
+"""QLC+ workspace XML helpers."""
