@@ -16,6 +16,7 @@ digest() {
 change_service() {
     case $scope in
         user) "${ctl[@]}" "$1" "$service" ;;
+        system-polkit) "${ctl[@]}" --no-ask-password "$1" "$service" ;;
         system-noninteractive) sudo -n "${ctl[@]}" "$1" "$service" ;;
         # The script itself is piped into bash; sudo needs the SSH terminal.
         system) sudo "${ctl[@]}" "$1" "$service" </dev/tty ;;
@@ -102,7 +103,7 @@ directory=$(dirname -- "$workspace")
 ctl=(systemctl)
 case $scope in
     user) ctl+=(--user) ;;
-    system|system-noninteractive) ;;
+    system|system-polkit|system-noninteractive) ;;
     *) fail 'Invalid service scope.' ;;
 esac
 
@@ -179,6 +180,8 @@ if ! change_service stop; then
     printf 'Could not stop %s; the workspace was not replaced.\n' "$service" >&2
     if [[ $scope == system-noninteractive ]]; then
         printf 'For a system service, check passwordless sudo for stop and restart of this unit. See README.md.\n' >&2
+    elif [[ $scope == system-polkit ]]; then
+        printf 'Check that the Pi has a polkit rule allowing this SSH user to stop and restart this unit. See README.md.\n' >&2
     fi
     exit 1
 fi

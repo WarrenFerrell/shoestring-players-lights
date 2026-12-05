@@ -81,6 +81,9 @@ function Invoke-QlcDeploy {
     if ($Mode -eq 'development' -and ($artNetUniverse -isnot [int] -or $artNetUniverse -lt 0 -or $artNetUniverse -gt 32767)) {
         throw 'ArtNetUniverse in Settings.psd1 must be an integer from 0 to 32767.'
     }
+    if ($settings.PolkitServiceControl -and ($settings.UserService -or $settings.SudoNonInteractive)) {
+        throw 'PolkitServiceControl requires UserService and SudoNonInteractive to be false in Settings.psd1.'
+    }
     if ($PiWorkspace -and -not $PrepareOnly) {
         throw '-PiWorkspace is only for offline -PrepareOnly.'
     }
@@ -112,6 +115,8 @@ function Invoke-QlcDeploy {
         }
         $scope = if ($settings.UserService) {
             'user'
+        } elseif ($settings.PolkitServiceControl) {
+            'system-polkit'
         } elseif ($settings.SudoNonInteractive) {
             'system-noninteractive'
         } else {
