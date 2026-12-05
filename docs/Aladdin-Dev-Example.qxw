@@ -13,8 +13,10 @@
    <Universe Name="Universe 1" ID="0">
     <Output Plugin="DMX USB" UID="FT232R USB UART (S/N: BH00RY7P)" Line="0"/>
    </Universe>
-   <Universe Name="Universe 2" ID="1">
-    </Universe>
+   <Universe Name="Universe 2 - Cue Control" ID="1">
+    <Input Plugin="Loopback" UID="Loopback 1" Line="0"/>
+    <Output Plugin="Loopback" UID="Loopback 1" Line="0"/>
+   </Universe>
    <Universe Name="Universe 3" ID="2"/>
    <Universe Name="Universe 4" ID="3"/>
   </InputOutputMap>
@@ -38,6 +40,20 @@
    <Address>32</Address>
    <Channels>9</Channels>
   </Fixture>
+  <Fixture>
+   <Manufacturer>Generic</Manufacturer>
+   <Model>Generic</Model>
+   <Mode>Generic</Mode>
+   <ID>2</ID>
+   <Name>Next Cue Trigger (internal)</Name>
+   <Universe>1</Universe>
+   <Address>0</Address>
+   <Channels>1</Channels>
+  </Fixture>
+  <Function ID="13" Type="Scene" Name="Next Cue Trigger (internal)">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="2">0,255</FixtureVal>
+  </Function>
   <Function ID="0" Type="Scene" Name="Blackout">
    <Speed FadeIn="0" FadeOut="0" Duration="0"/>
    <FixtureVal ID="0">0,0</FixtureVal>
@@ -138,6 +154,53 @@
     <BackgroundImage>None</BackgroundImage>
     <Font>Default</Font>
    </Appearance>
+   <Button Caption="Toggle Blackout" ID="0" Icon="">
+    <WindowState Visible="True" X="15" Y="395" Width="200" Height="195"/>
+    <Appearance>
+     <FrameStyle>None</FrameStyle>
+     <ForegroundColor>4294967295</ForegroundColor>
+     <BackgroundColor>4278190080</BackgroundColor>
+     <BackgroundImage>None</BackgroundImage>
+     <Font>Default</Font>
+    </Appearance>
+    <Function ID="4294967295"/>
+    <Action>Blackout</Action>
+    <Intensity Adjust="False">100</Intensity>
+   </Button>
+   <Button Caption="NEXT CUE" ID="2" Icon="">
+    <WindowState Visible="True" X="235" Y="395" Width="230" Height="195"/>
+    <Appearance>
+     <FrameStyle>None</FrameStyle>
+     <ForegroundColor>4294967295</ForegroundColor>
+     <BackgroundColor>4278222912</BackgroundColor>
+     <BackgroundImage>None</BackgroundImage>
+     <Font>Arial,24,-1,5,75,0,0,0,0,0</Font>
+    </Appearance>
+    <Function ID="13"/>
+    <Action>Flash</Action>
+    <Intensity Adjust="False">100</Intensity>
+   </Button>
+   <CueList Caption="Aladdin" ID="1">
+    <WindowState Visible="True" X="0" Y="0" Width="480" Height="360"/>
+    <Appearance>
+     <FrameStyle>None</FrameStyle>
+     <ForegroundColor>Default</ForegroundColor>
+     <BackgroundColor>Default</BackgroundColor>
+     <BackgroundImage>None</BackgroundImage>
+     <Font>Segoe UI,16,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,Regular</Font>
+    </Appearance>
+    <Chaser>12</Chaser>
+    <NextPrevBehavior>0</NextPrevBehavior>
+    <Next>
+     <Key>Space</Key>
+     <Input Universe="1" Channel="0"/>
+    </Next>
+    <Previous>
+     <Key>Backspace</Key>
+    </Previous>
+    <Playback/>
+    <Stop/>
+   </CueList>
    </Frame>
   <Properties>
    <Size Width="480" Height="640"/>
