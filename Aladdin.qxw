@@ -104,7 +104,7 @@
    <FixtureVal ID="0">0,255,4,255</FixtureVal>
    <FixtureVal ID="1">0,255,1,255,2,230,3,200</FixtureVal>
   </Function>
-  <Function ID="12" Type="Chaser" Name="Aladdin">
+  <Function ID="12" Type="Chaser" Name="Littles">
    <Speed FadeIn="1000" FadeOut="1000" Duration="4294967294"/>
    <Direction>Forward</Direction>
    <RunOrder>SingleShot</RunOrder>
@@ -147,6 +147,32 @@
   <Function ID="13" Type="Scene" Name="Next Cue Trigger (internal)">
    <Speed FadeIn="0" FadeOut="0" Duration="0"/>
    <FixtureVal ID="2">0,255</FixtureVal>
+  </Function>
+  <Function ID="14" Type="Chaser" Name="Biggles">
+   <Speed FadeIn="1000" FadeOut="1000" Duration="4294967294"/>
+   <Direction>Forward</Direction>
+   <RunOrder>SingleShot</RunOrder>
+   <SpeedModes FadeIn="Common" FadeOut="Common" Duration="Common"/>
+   <Step Number="0" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="PRESET: Marketplace; curtain closed.">1</Step>
+   <Step Number="1" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.1: Arabian Nights / One Jump. p.2: Open curtain (crew).">1</Step>
+   <Step Number="2" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.13: BLACKOUT - Change to Aladdin's Nest.">0</Step>
+   <Step Number="3" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.13: LIGHTS UP - Aladdin's Nest ready. p.14: One Jump Reprise.">5</Step>
+   <Step Number="4" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.15: BLACKOUT - Palace; market curtain away.">0</Step>
+   <Step Number="5" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.15: LIGHTS UP - Palace ready. These Palace Walls.">4</Step>
+   <Step Number="6" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.23: BLACKOUT - Marketplace; curtain up.">0</Step>
+   <Step Number="7" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.23: LIGHTS UP - Marketplace ready. Babkak, Omar.">1</Step>
+   <Step Number="8" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.31: BLACKOUT - Aladdin's Nest.">0</Step>
+   <Step Number="9" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.31: LIGHTS UP - Aladdin's Nest ready.">5</Step>
+   <Step Number="10" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.36: BLACKOUT - Cave; no market, treasure.">0</Step>
+   <Step Number="11" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.36: LIGHTS UP - Cave ready. Friend Like Me.">7</Step>
+   <Step Number="12" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.46: BLACKOUT - Cave off; treasure off. Stay dark for p.48 Palace change, curtain down.">0</Step>
+   <Step Number="13" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.48: LIGHTS UP - Palace ready. p.50: House lights up for Prince Ali (crew); p.57: House lights down (page to confirm).">4</Step>
+   <Step Number="14" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.61: Carpet GO after Jasmine's line about being auctioned off to a self-centered show-off. A Whole New World; carpet dock at song end.">9</Step>
+   <Step Number="15" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.71: BLACKOUT - Take carpet off; Marketplace, curtain up, no carts.">0</Step>
+   <Step Number="16" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.71: LIGHTS UP - Marketplace ready. High Adventure.">1</Step>
+   <Step Number="17" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.78: Palace, curtain down. Wedding Procession; Prince Ali Reprise. No blackout marked.">4</Step>
+   <Step Number="18" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="Finale - warm white. p.92: Carpet GO at closing Arabian Night line (crew). Hold through bows.">11</Step>
+   <Step Number="19" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="FINAL BLACKOUT - After finale and bows (confirm with director).">0</Step>
   </Function>
  </Engine>
  <VirtualConsole>

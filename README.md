@@ -27,3 +27,7 @@ When you're happy with the test, stop the laptop's cues and run:
 Wait for `Startup workspace installed`. Refresh the Pi's [light controls](http://shoestring.local:9999/) and test a cue there when it's safe. The laptop does not need to stay on for the show.
 
 [Restore a working show](https://github.com/WarrenFerrell/shoestring-players-lights/wiki/Recovery) · [Fix a problem](https://github.com/WarrenFerrell/shoestring-players-lights/wiki/Troubleshooting) · [Wiki home](https://github.com/WarrenFerrell/shoestring-players-lights/wiki)
+
+## Choose the performance
+
+One workspace contains both chasers. In the Pi browser controls, select Littles or Biggles at the top and confirm only between shows. The selector stops both chasers before starting the chosen one at cue 1. Littles starts by default when QLC+ starts. Refreshing the page does not change the active show. In desktop QLC+, stop the other cue list before operating the desired one; use its own navigation buttons. The desktop-only global Next button and keyboard bindings were removed to avoid advancing the wrong list.
