@@ -3,7 +3,7 @@
 ## Requirements
 
 - Laptop: PowerShell 7 (`pwsh`), Python 3.7+ (`python` on PATH), and OpenSSH (`ssh` and `scp`). Python only modifies the workspace XML and needs no extra packages.
-- Raspberry Pi: QLC+ 4, SSH access, Bash, and the standard Linux tools (including `flock`, `base64`, and `sha256sum`). No Python or PowerShell is needed on the Pi. The systemd service's `ExecStart` must open the absolute workspace path with `-o` or `--open`. The SSH user must own the workspace and be able to write to its directory. For a system service, it also needs `sudo` permission to stop and restart that service.
+- Raspberry Pi: QLC+ 4, SSH access, Bash, and the standard Linux tools (including `flock`, `base64`, `sha256sum`, and `ip` for IPv4 discovery). No Python or PowerShell is needed on the Pi. The systemd service's `ExecStart` must open the absolute workspace path with `-o` or `--open`. The SSH user must own the workspace and be able to write to its directory. For a system service, it also needs `sudo` permission to stop and restart that service.
 - Before deploying, configure a working **DMX USB output on Universe 1** in QLC+ on the target Pi and save the workspace there. If you change adapters, select the new output in QLC+ and save again; neither script needs to change.
 
 The adapter UID (for example, `FT232R USB UART (S/N: …)`) and USB output line can vary. Both scripts copy the entire saved `DMX USB` output from the target Pi, or from the file supplied with `-PiWorkspace`.
@@ -27,7 +27,9 @@ Each run that prepares a workspace prints its own timestamped folder under `buil
 
 ### Laptop Art-Net setup
 
-In the laptop's QLC+ **Inputs/Outputs** tab, set **Universe 1 output** to Art-Net and set the destination to the Pi's LAN IPv4 address. Match the laptop's Art-Net universe to `ArtNetUniverse` in the settings (default `0`); this number is separate from the Pi's saved USB output line. A blank `ArtNetInterface` uses the Pi's SSH address. Set it to the Pi's LAN IPv4 address if the SSH address is different or not IPv4. Keep cues stopped on the Pi while using the laptop to drive the lights.
+In the laptop's QLC+ **Inputs/Outputs** tab, set **Universe 1 output** to Art-Net and set the destination to the Pi's LAN IPv4 address. Match the laptop's Art-Net universe to `ArtNetUniverse` in the settings (default `0`); this number is separate from the Pi's saved USB output line. Keep cues stopped on the Pi while using the laptop to drive the lights.
+
+With `ArtNetInterface` blank, development deployment uses the Pi's SSH address if it is IPv4. Over IPv6 SSH, it looks for a single IPv4 address on the SSH interface or, if that cannot be determined, a single IPv4 address on the Pi's active interfaces. If it cannot pick one or Art-Net uses a different network, run `ip -br -4 addr show up` on the Pi and set `ArtNetInterface` to the Pi's address on the Art-Net network. Production does not need an Art-Net address.
 
 ### Prepare without installing
 

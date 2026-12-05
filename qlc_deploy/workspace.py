@@ -39,7 +39,10 @@ def configure(source, pi_source, mode, interface, *, artnet_universe=None):
     if mode == "development":
         if type(artnet_universe) is not int or not 0 <= artnet_universe <= 32767:
             raise ValueError("Art-Net universe must be an integer from 0 to 32767.")
-        ip = ipaddress.IPv4Address(interface)
+        try:
+            ip = ipaddress.IPv4Address(interface)
+        except ipaddress.AddressValueError as exc:
+            raise ValueError(f"Art-Net needs the Pi's LAN/Wi-Fi IPv4 address, not {interface!r}.") from exc
         if ip.is_loopback or ip.is_unspecified or ip.is_multicast:
             raise ValueError("Art-Net needs the Pi's LAN/Wi-Fi IPv4 address.")
         node = doc.createElementNS(NS, "Input")

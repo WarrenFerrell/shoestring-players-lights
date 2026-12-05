@@ -133,7 +133,7 @@ function Invoke-QlcDeploy {
         if ($previousHash -cne $info.sha256) {
             throw 'Saved Pi workspace checksum mismatch.'
         }
-        if (-not $artNetInterface) {
+        if ($Mode -eq 'development' -and -not $artNetInterface) {
             $artNetInterface = $info.interface
         }
     }
@@ -157,7 +157,11 @@ function Invoke-QlcDeploy {
         }
     }
     if ($Mode -eq 'development' -and -not $artNetInterface) {
-        throw 'Set ArtNetInterface in Settings.psd1 to the Pi IPv4 address.'
+        if ($info.ipv4_candidates) {
+            $addresses = $info.ipv4_candidates -join ', '
+            throw "Could not choose an Art-Net address from the Pi's IPv4 addresses ($addresses). Set ArtNetInterface in Settings.psd1 to the address on the Art-Net network."
+        }
+        throw 'No Art-Net IPv4 address was detected on the Pi. Set ArtNetInterface in Settings.psd1 to the Pi IPv4 address on the Art-Net network.'
     }
 
     $configuredPath = Join-Path $buildPath 'configured.qxw'

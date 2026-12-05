@@ -39,6 +39,38 @@ check_workspace() {
         fail 'SSH user must own the workspace and be able to write its directory.'
 }
 
+inspect_artnet_address() {
+    local ssh_address=${1#::ffff:} ssh_device='' device family cidr address
+    local ipv4_pattern='^([0-9]{1,3}\.){3}[0-9]{1,3}$'
+    local -a addresses=() on_ssh_device=()
+    artnet_address=''
+    ipv4_candidates=''
+    if [[ $ssh_address =~ $ipv4_pattern && $ssh_address != 127.* && $ssh_address != 0.0.0.0 ]]; then
+        artnet_address=$ssh_address
+        return
+    fi
+    # A scoped IPv6 address (for example fe80::1%eth0) identifies the SSH interface.
+    if [[ $ssh_address == *%* ]]; then
+        ssh_device=${ssh_address##*%}
+    fi
+    while read -r _ device family cidr _; do
+        address=${cidr%%/*}
+        [[ $family == inet && $address =~ $ipv4_pattern ]] || continue
+        [[ " ${addresses[*]} " == *" $address "* ]] || addresses+=("$address")
+        if [[ ${device%%@*} == "$ssh_device" && " ${on_ssh_device[*]} " != *" $address "* ]]; then
+            on_ssh_device+=("$address")
+        fi
+    done < <(ip -o -4 addr show up scope global 2>/dev/null)
+    if (( ${#on_ssh_device[@]} == 1 )); then
+        artnet_address=${on_ssh_device[0]}
+    elif (( ${#addresses[@]} == 1 )); then
+        artnet_address=${addresses[0]}
+    fi
+    for address in "${addresses[@]}"; do
+        ipv4_candidates+="${ipv4_candidates:+,}\"${address}\""
+    done
+}
+
 rollback() {
     local status=$?
     trap - EXIT
@@ -85,7 +117,9 @@ if [[ $action == inspect ]]; then
     if [[ -z $server_port || -n $extra || ! $server_address =~ ^[A-Za-z0-9:.%_-]+$ ]]; then
         server_address=''
     fi
-    printf '{"workspace":"%s","sha256":"%s","interface":"%s"}\n' "$payload" "$hash" "$server_address"
+    inspect_artnet_address "$server_address"
+    printf '{"workspace":"%s","sha256":"%s","interface":"%s","ipv4_candidates":[%s]}\n' \
+        "$payload" "$hash" "$artnet_address" "$ipv4_candidates"
     exit 0
 fi
 

@@ -9,7 +9,7 @@
     UserService        = $false
     SudoNonInteractive = $false
 
-    # Blank uses the Pi's SSH IPv4 address. Set an IPv4 address for offline development.
-    ArtNetInterface = ''
+    # Blank auto-detects a Pi IPv4 address, even over IPv6 SSH. Set it for offline development or to choose a network.
+    ArtNetInterface = '192.168.50.205'
     ArtNetUniverse  = 0
 }

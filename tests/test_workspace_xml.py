@@ -42,6 +42,10 @@ class WorkspaceXmlTests(unittest.TestCase):
                 })
                 self.assert_saved_usb_output(target)
 
+    def test_development_rejects_an_ipv6_artnet_address(self):
+        with self.assertRaisesRegex(ValueError, "Art-Net needs the Pi.*IPv4 address"):
+            configure(self.laptop, self.pi, "development", "fe80::1%eth0", artnet_universe=0)
+
     def test_production_removes_input_and_disables_passthrough(self):
         configured = configure(self.laptop, self.pi, "production", None)
         target = universe_one(minidom.parseString(configured))
