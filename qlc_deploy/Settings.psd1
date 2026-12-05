@@ -8,6 +8,11 @@
     # Web reload uses the running QLC+ web interface and does not need sudo.
     WebPort = 9999
 
+    # Set a fixed UTC cutoff (YYYY-MM-DD) or leave it blank to keep the last N days.
+    # Run install-pi-backup-cleanup.ps1 after changing these boot cleanup settings.
+    BackupDeleteBeforeUtc = ''
+    BackupRetentionDays   = 30
+
     # Set UserService if the unit runs under systemctl --user.
     # For restart-qlcplus.ps1 on a system unit, the default allows sudo to prompt.
     # Enable PolkitServiceControl after installing 49-qlcplus-deploy.rules on the Pi.

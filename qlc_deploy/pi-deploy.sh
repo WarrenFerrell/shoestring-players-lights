@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Invoked by the laptop over SSH. Never run this script through sudo.
+# Invoked over SSH for deployment, or by the boot service as the workspace user.
 set -euo pipefail
 
 fail() {
@@ -94,13 +94,73 @@ inspect_artnet_address() {
     done
 }
 
-restore_previous_file() {
-    if [[ $action == restore ]]; then
-        mv -fT -- "$previous_workspace" "$workspace"
-    else
-        cp --preserve=mode,timestamps -- "$previous_workspace" "$restore" &&
-            mv -fT -- "$restore" "$workspace"
+is_backup_name() {
+    local path=$1 suffix
+    [[ $path == "$workspace.bak" ]] && return 0
+    [[ $path == "$workspace.bak-"* ]] || return 1
+    suffix=${path#"$workspace.bak-"}
+    # Also recognize the token-only names from earlier deployments.
+    [[ $suffix =~ ^([0-9]{8}-[0-9]{6}Z-)?[0-9a-f]{32}$ ]]
+}
+
+is_readable_backup() {
+    is_backup_name "$1" && [[ -f $1 && ! -L $1 && -r $1 && -s $1 ]]
+}
+
+list_backups() {
+    local path timestamp
+    for path in "$workspace".bak*; do
+        is_readable_backup "$path" || continue
+        timestamp=$(date -u -r "$path" +'%Y-%m-%dT%H:%M:%S.%NZ') || return 1
+        printf '%s\t%s\n' "$timestamp" "${path##*/}"
+    done | LC_ALL=C sort -r
+}
+
+prune_backups() {
+    local cutoff path modified
+    case $1 in
+        date)
+            [[ $2 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] ||
+                fail 'Backup cutoff must be a UTC date in YYYY-MM-DD format.'
+            cutoff=$(date -u -d "$2" +%s) || fail 'Invalid backup cutoff date.'
+            ;;
+        age)
+            [[ $2 =~ ^[1-9][0-9]{0,5}$ ]] || fail 'Invalid backup retention in days.'
+            cutoff=$(date -u -d "$2 days ago" +%s) || fail 'Could not calculate backup cutoff.'
+            ;;
+        *) fail 'Invalid backup retention rule.' ;;
+    esac
+    for path in "$workspace".bak*; do
+        is_backup_name "$path" && [[ -f $path && ! -L $path ]] || continue
+        modified=$(stat -c %Y -- "$path") || fail "Could not read backup date: $path"
+        if (( modified < cutoff )); then
+            rm -- "$path" || fail "Could not remove expired backup: $path"
+            printf 'Removed expired backup: %s\n' "$path"
+        fi
+    done
+}
+
+save_workspace_backup() {
+    local timestamp snapshot backup_hash
+    timestamp=$(date -u +'%Y%m%d-%H%M%SZ') || fail 'Could not get the backup date.'
+    snapshot="${workspace}.bak-$timestamp-$token"
+    # Give the snapshot its own timestamp, rather than inheriting the workspace's mtime.
+    cp --preserve=mode -- "$workspace" "$backup_stage" || fail 'Could not copy the Pi workspace for backup.'
+    if [[ $action == install ]]; then
+        backup_hash=$(digest < "$backup_stage") || fail 'Could not hash the Pi workspace backup.'
+        [[ $backup_hash == "$previous_hash" ]] ||
+            fail 'Pi workspace changed while taking the backup; nothing installed. Run deployment again.'
     fi
+    # Publish only the completed copy, without overwriting an existing snapshot.
+    mv -nT -- "$backup_stage" "$snapshot" && [[ ! -e $backup_stage ]] ||
+        fail 'Could not finalize the Pi workspace backup.'
+    previous_workspace=$snapshot
+    printf 'Backup saved: %s\n' "$snapshot"
+}
+
+restore_previous_file() {
+    cp --preserve=mode,timestamps -- "$previous_workspace" "$restore" &&
+        mv -fT -- "$restore" "$workspace"
 }
 
 rollback() {
@@ -108,10 +168,6 @@ rollback() {
     trap - EXIT
     trap '' HUP INT TERM
     if [[ $swap_ready == false || -e $stage ]]; then
-        # The atomic swap did not happen.
-        if [[ $action == restore ]]; then
-            rm -f -- "$restore_snapshot" || true
-        fi
         exit "$((status == 0 ? 1 : status))"
     fi
     if [[ -z $previous_workspace ]]; then
@@ -123,10 +179,7 @@ rollback() {
             printf 'Rolled back the startup workspace but could not reload it; check the running project in Web Access.\n' >&2
         fi
     else
-        printf 'Could not roll back the startup workspace. Rolling backup remains at %s.\n' "$backup" >&2
-        if [[ $action == restore ]]; then
-            printf 'The pre-restore file is retained at %s for manual recovery.\n' "$restore_snapshot" >&2
-        fi
+        printf 'Could not roll back the startup workspace. Backup remains at %s.\n' "$previous_workspace" >&2
     fi
     exit "$((status == 0 ? 1 : status))"
 }
@@ -166,11 +219,23 @@ if [[ $action == inspect ]]; then
 fi
 
 lock="${workspace}.deploy.lock"
+if [[ $action == list || $action == prune ]]; then
+    exec 9>>"$lock"
+    flock -w 60 9 || fail 'Another operation holds the workspace lock; try again later.'
+    if [[ $action == list ]]; then
+        (( $# == 0 )) || fail 'Invalid arguments for backup listing.'
+        list_backups
+    else
+        (( $# == 2 )) || fail 'Invalid arguments for backup cleanup.'
+        prune_backups "$@"
+    fi
+    exit 0
+fi
+
 token=${1:-}
 [[ $token =~ ^[0-9a-f]{32}$ ]] || fail 'Invalid deployment token.'
 stage="${directory%/}/.qlc-deploy-${token}.qxw"
 backup_stage="${stage}.backup"
-restore_snapshot="${stage}.previous"
 restore="${stage}.restore"
 
 case $action in
@@ -182,7 +247,6 @@ case $action in
             exec 9>>"$lock"
             flock -w 5 9 || fail "Deployment still holds the lock; staging cleanup skipped: $stage"
         fi
-        # A restore snapshot is managed by the transaction and may be needed for manual recovery.
         rm -f -- "$stage" "$backup_stage" "$restore"
         exit 0
         ;;
@@ -195,7 +259,7 @@ case $action in
         set_web_url "$4"
         ;;
     restore)
-        (( $# == 2 )) || fail 'Invalid arguments for workspace restore.'
+        (( $# == 2 || $# == 3 )) || fail 'Invalid arguments for workspace restore.'
         set_web_url "$2"
         ;;
     *) fail 'Unknown Pi deployment action.' ;;
@@ -203,11 +267,18 @@ esac
 
 exec 9>>"$lock"
 flock -n 9 || fail 'Another operation holds the workspace lock; workspace not changed.'
-backup="${workspace}.bak"
 if [[ $action == restore ]]; then
     check_workspace allow-missing
-    [[ -f $backup && ! -L $backup && -r $backup && -s $backup ]] ||
-        fail "No readable rolling backup at $backup; workspace not changed."
+    if (( $# == 3 )); then
+        [[ $3 != */* ]] || fail 'Specify a backup filename, not a path.'
+        backup="${workspace%/*}/$3"
+    else
+        backups=$(list_backups) || fail 'Could not list Pi backups.'
+        newest=${backups%%$'\n'*}
+        [[ -n $newest ]] || fail 'No readable Pi backups; workspace not changed.'
+        backup="${workspace%/*}/${newest#*$'\t'}"
+    fi
+    is_readable_backup "$backup" || fail "No readable Pi backup at $backup; workspace not changed."
 else
     check_workspace
     live_hash=$(digest < "$workspace") || fail 'Could not hash the current Pi workspace.'
@@ -229,24 +300,13 @@ trap rollback EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
+previous_workspace=''
 if [[ $action == restore ]]; then
-    previous_workspace=''
-    if [[ -f $workspace ]]; then
-        cp --preserve=mode,timestamps -- "$workspace" "$restore_snapshot" ||
-            fail 'Could not preserve the current workspace for rollback.'
-        previous_workspace=$restore_snapshot
-    fi
     cp --preserve=mode,timestamps -- "$backup" "$stage" ||
-        fail 'Could not stage the rolling backup for restore.'
-else
-    cp --preserve=mode,timestamps -- "$workspace" "$backup_stage" || fail 'Could not copy the Pi workspace for backup.'
-    # Ensure the remote backup matches the version previously saved on the laptop.
-    backup_hash=$(digest < "$backup_stage") || fail 'Could not hash the Pi workspace backup.'
-    [[ $backup_hash == "$previous_hash" ]] ||
-        fail 'Pi workspace changed while taking the backup; nothing installed. Run deployment again.'
-    mv -fT -- "$backup_stage" "$backup" || fail 'Could not finalize the Pi workspace backup.'
-    printf 'Rolling backup: %s\n' "$backup"
-    previous_workspace=$backup
+        fail 'Could not stage the selected backup for restore.'
+fi
+if [[ -f $workspace ]]; then
+    save_workspace_backup
     chmod --reference="$workspace" -- "$stage" || fail 'Could not preserve workspace permissions.'
 fi
 swap_ready=true
@@ -254,7 +314,6 @@ mv -fT -- "$stage" "$workspace" || fail 'Could not replace the startup workspace
 request_project_load "$workspace" || fail 'QLC+ Web Access could not accept the project reload.'
 trap - EXIT HUP INT TERM
 if [[ $action == restore ]]; then
-    rm -f -- "$restore_snapshot" || printf 'Could not remove temporary pre-restore file: %s\n' "$restore_snapshot" >&2
     printf 'Startup workspace restored from %s; QLC+ accepted the Web Access reload request. Refresh Web Access to confirm the project loaded.\n' "$backup"
 else
     printf 'Startup workspace installed; QLC+ accepted the Web Access reload request. Refresh Web Access to confirm the project loaded.\n'
