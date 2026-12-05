@@ -3,6 +3,7 @@
 import argparse
 import ipaddress
 from pathlib import Path
+import re
 import tempfile
 from xml.dom import minidom
 from xml.parsers.expat import ExpatError
@@ -50,16 +51,22 @@ def configure(source, pi_source, mode, interface, *, artnet_universe=None):
             node.setAttribute(key, value)
         target.appendChild(node)
     target.appendChild(doc.importNode(outputs[0], deep=True))
-    # minidom emits literal attribute newlines, which XML reload normalizes to
-    # spaces. Preserve numeric references in embedded JavaScript/CSS captions.
+    # QLC+ 4.14's in-memory web loader also collapses runs of whitespace.
+    # Use character references in values so embedded CSS/JS and XML text survive both loaders.
+    def preserve_whitespace(value):
+        return re.sub(r"\s{2,}|[^\S ]",
+                      lambda match: ''.join(f'&#{ord(char)};' for char in match.group()), value)
+
     def serialize(node):
         if node.nodeType == node.DOCUMENT_NODE:
             return '<?xml version="1.0" encoding="UTF-8"?>' + ''.join(serialize(n) for n in node.childNodes)
+        if node.nodeType == node.TEXT_NODE and node.data.strip():
+            return preserve_whitespace(escape(node.data))
         if node.nodeType != node.ELEMENT_NODE:
             return node.toxml()
         attributes = []
         for name, value in node.attributes.items():
-            value = escape(value, {'"': '&quot;', '\n': '&#10;', '\r': '&#13;', '\t': '&#9;'})
+            value = preserve_whitespace(escape(value, {'"': '&quot;'}))
             attributes.append(' ' + name + '="' + value + '"')
         start = '<' + node.tagName + ''.join(attributes)
         if not node.childNodes:

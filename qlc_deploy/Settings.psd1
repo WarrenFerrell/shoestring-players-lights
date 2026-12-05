@@ -5,7 +5,11 @@
     RemoteWorkspace = '/home/lights/Aladdin.qxw'
     Service         = 'qlcplus.service'
 
-    # By default, use the system service and allow sudo to prompt.
+    # Web reload uses the running QLC+ web interface and does not need sudo.
+    WebPort = 9999
+
+    # Set UserService if the unit runs under systemctl --user.
+    # For restart-qlcplus.ps1 on a system unit, the default allows sudo to prompt.
     # Enable PolkitServiceControl after installing 49-qlcplus-deploy.rules on the Pi.
     UserService          = $false
     PolkitServiceControl = $false

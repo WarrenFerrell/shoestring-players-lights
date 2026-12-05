@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 import unittest
 from xml.dom import minidom
@@ -45,6 +46,18 @@ class WorkspaceXmlTests(unittest.TestCase):
     def test_development_rejects_an_ipv6_artnet_address(self):
         with self.assertRaisesRegex(ValueError, "Art-Net needs the Pi.*IPv4 address"):
             configure(self.laptop, self.pi, "development", "fe80::1%eth0", artnet_universe=0)
+
+    def test_web_loader_whitespace_normalization_preserves_project_values(self):
+        source = self.laptop.replace(b"// Keep this newline", b"// Keep  this newline")
+        source = source.replace(b"</VirtualConsole>", b"<Notes>Left  stage\nRight stage</Notes></VirtualConsole>")
+        configured = configure(source, self.pi, "production", None)
+        # QLC+ 4.14 calls QString::simplified() on the XML received through Web Access.
+        web_xml = re.sub(r"\s+", " ", configured.decode("utf-8")).strip()
+        document = minidom.parseString(web_xml)
+        caption = document.getElementsByTagNameNS(NS, "Label")[0].getAttribute("Caption")
+        original_caption = minidom.parseString(source).getElementsByTagNameNS(NS, "Label")[0].getAttribute("Caption")
+        self.assertEqual(caption, original_caption)
+        self.assertEqual(document.getElementsByTagNameNS(NS, "Notes")[0].firstChild.data, "Left  stage\nRight stage")
 
     def test_production_removes_input_and_disables_passthrough(self):
         configured = configure(self.laptop, self.pi, "production", None)

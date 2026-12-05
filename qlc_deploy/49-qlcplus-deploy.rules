@@ -1,9 +1,9 @@
-// Permit only the commands needed to deploy or roll back the QLC+ workspace.
+// Permit only an explicit restart of the QLC+ service.
 polkit.addRule(function(action, subject) {
     if (subject.user === "lights" &&
         action.id === "org.freedesktop.systemd1.manage-units" &&
         action.lookup("unit") === "qlcplus.service" &&
-        (action.lookup("verb") === "stop" || action.lookup("verb") === "restart")) {
+        action.lookup("verb") === "restart") {
         return polkit.Result.YES;
     }
 });

@@ -19,13 +19,32 @@ function Get-WorkspacePath {
     return $file.FullName
 }
 
+function Get-QlcSettings {
+    $settings = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot 'Settings.psd1')
+    if ($settings.Target -cnotmatch '\A[A-Za-z0-9_.-]+@[A-Za-z0-9][A-Za-z0-9_.-]*\z') {
+        throw 'Target in Settings.psd1 must be user@hostname or user@IPv4.'
+    }
+    if ($settings.Service -cnotmatch '\A[A-Za-z0-9_@.][A-Za-z0-9_@.-]*\z') {
+        throw 'Invalid Service in Settings.psd1.'
+    }
+    if ($settings.RemoteWorkspace -cnotmatch '\A/[A-Za-z0-9_./-]+\.qxw\z' -or
+        ($settings.RemoteWorkspace -split '/') -contains '..') {
+        throw 'RemoteWorkspace in Settings.psd1 must be an absolute .qxw path without spaces or special characters.'
+    }
+    return $settings
+}
+
+function Get-PiHelperPayload {
+    $script = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'pi-deploy.sh')).Replace("`r`n", "`n")
+    return [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($script))
+}
+
 function Invoke-PiHelper {
     param(
         [string] $Ssh,
         [string] $Target,
         [string] $Payload,
-        [string[]] $PiArguments,
-        [switch] $AllocateTerminal
+        [string[]] $PiArguments
     )
 
     # SSH passes a command to the remote login shell. Only join validated
@@ -36,11 +55,7 @@ function Invoke-PiHelper {
         }
     }
     $command = "printf '%s' '$Payload' | base64 -d | bash -s -- $($PiArguments -join ' ')"
-    $sshOptions = @()
-    if ($AllocateTerminal) {
-        $sshOptions += '-t'
-    }
-    & $Ssh @sshOptions -- $Target $command
+    & $Ssh -- $Target $command
     if ($LASTEXITCODE -ne 0) {
         throw "Pi $($PiArguments[0]) over SSH to $Target failed (exit $LASTEXITCODE)."
     }
@@ -57,7 +72,7 @@ function Invoke-QlcDeploy {
 
     $ErrorActionPreference = 'Stop'
     $PSNativeCommandUseErrorActionPreference = $false
-    $settings = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot 'Settings.psd1')
+    $settings = Get-QlcSettings
     $repoRoot = Split-Path -Parent $PSScriptRoot
     $workspace = $settings.Workspace
     $target = $settings.Target
@@ -65,24 +80,15 @@ function Invoke-QlcDeploy {
     $remoteWorkspace = $settings.RemoteWorkspace
     $artNetInterface = $settings.ArtNetInterface
     $artNetUniverse = $settings.ArtNetUniverse
-    if ($target -cnotmatch '\A[A-Za-z0-9_.-]+@[A-Za-z0-9][A-Za-z0-9_.-]*\z') {
-        throw 'Target in Settings.psd1 must be user@hostname or user@IPv4.'
-    }
-    if ($service -cnotmatch '\A[A-Za-z0-9_@.][A-Za-z0-9_@.-]*\z') {
-        throw 'Invalid Service in Settings.psd1.'
-    }
-    if ($remoteWorkspace -cnotmatch '\A/[A-Za-z0-9_./-]+\.qxw\z' -or
-        ($remoteWorkspace -split '/') -contains '..') {
-        throw 'RemoteWorkspace in Settings.psd1 must be an absolute .qxw path without spaces or special characters.'
-    }
+    $webPort = $settings.WebPort
     if (-not $workspace) {
         throw 'Set Workspace in Settings.psd1 to the laptop workspace path.'
     }
     if ($Mode -eq 'development' -and ($artNetUniverse -isnot [int] -or $artNetUniverse -lt 0 -or $artNetUniverse -gt 32767)) {
         throw 'ArtNetUniverse in Settings.psd1 must be an integer from 0 to 32767.'
     }
-    if ($settings.PolkitServiceControl -and ($settings.UserService -or $settings.SudoNonInteractive)) {
-        throw 'PolkitServiceControl requires UserService and SudoNonInteractive to be false in Settings.psd1.'
+    if ($webPort -isnot [int] -or $webPort -lt 1 -or $webPort -gt 65535) {
+        throw 'WebPort in Settings.psd1 must be an integer from 1 to 65535.'
     }
     if ($PiWorkspace -and -not $PrepareOnly) {
         throw '-PiWorkspace is only for offline -PrepareOnly.'
@@ -113,18 +119,9 @@ function Invoke-QlcDeploy {
         if (-not $PrepareOnly) {
             $scp = Get-DeploymentTool 'scp'
         }
-        $scope = if ($settings.UserService) {
-            'user'
-        } elseif ($settings.PolkitServiceControl) {
-            'system-polkit'
-        } elseif ($settings.SudoNonInteractive) {
-            'system-noninteractive'
-        } else {
-            'system'
-        }
+        $scope = if ($settings.UserService) { 'user' } else { 'system' }
         $piOptions = @($remoteWorkspace, $service, $scope)
-        $script = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'pi-deploy.sh')).Replace("`r`n", "`n")
-        $payload = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($script))
+        $payload = Get-PiHelperPayload
         Write-Host 'Checking Pi service and reading its saved USB mapping...'
         $reply = Invoke-PiHelper -Ssh $ssh -Target $target -Payload $payload -PiArguments (@('inspect') + $piOptions)
         $info = ConvertFrom-Json -InputObject ($reply -join "`n")
@@ -206,8 +203,8 @@ function Invoke-QlcDeploy {
         } finally {
             Pop-Location
         }
-        $installArguments = @('install') + $piOptions + @($token, $previousHash, $newHash)
-        Invoke-PiHelper -Ssh $ssh -Target $target -Payload $payload -PiArguments $installArguments -AllocateTerminal:($scope -eq 'system')
+        $installArguments = @('install') + $piOptions + @($token, $previousHash, $newHash, "$webPort")
+        Invoke-PiHelper -Ssh $ssh -Target $target -Payload $payload -PiArguments $installArguments
         if ($Mode -eq 'development') {
             Write-Host "Laptop: Universe 1 Art-Net output -> $artNetInterface, Art-Net universe $artNetUniverse. Keep Pi cues stopped when testing."
         }

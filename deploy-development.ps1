@@ -7,5 +7,5 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot 'qlc_deploy/Deploy.psm1')
+Import-Module (Join-Path $PSScriptRoot 'qlc_deploy/Deploy.psm1') -Force
 Invoke-QlcDeploy -Mode development @PSBoundParameters
