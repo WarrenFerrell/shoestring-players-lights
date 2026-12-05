@@ -45,6 +45,14 @@ With `ArtNetInterface` blank, development deployment uses the Pi's SSH address i
 
 For offline development, set `ArtNetInterface` to the Pi's IPv4 address in `Settings.psd1` first. Production does not need an Art-Net address.
 
+### Revert to the Pi's last backup
+
+```powershell
+./revert-to-backup.ps1
+```
+
+Confirm the prompt to restore the rolling backup (`Aladdin.qxw.bak` by default) and reload it through Web Access. The script leaves the backup intact and does not restart QLC+ or use sudo. If the reload request fails, it puts the pre-revert startup file back if one existed. Use `-WhatIf` to preview without connecting to the Pi.
+
 ### Restart QLC+ without deploying
 
 ```powershell

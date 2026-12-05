@@ -31,6 +31,9 @@ function Get-QlcSettings {
         ($settings.RemoteWorkspace -split '/') -contains '..') {
         throw 'RemoteWorkspace in Settings.psd1 must be an absolute .qxw path without spaces or special characters.'
     }
+    if ($settings.WebPort -isnot [int] -or $settings.WebPort -lt 1 -or $settings.WebPort -gt 65535) {
+        throw 'WebPort in Settings.psd1 must be an integer from 1 to 65535.'
+    }
     return $settings
 }
 
@@ -86,9 +89,6 @@ function Invoke-QlcDeploy {
     }
     if ($Mode -eq 'development' -and ($artNetUniverse -isnot [int] -or $artNetUniverse -lt 0 -or $artNetUniverse -gt 32767)) {
         throw 'ArtNetUniverse in Settings.psd1 must be an integer from 0 to 32767.'
-    }
-    if ($webPort -isnot [int] -or $webPort -lt 1 -or $webPort -gt 65535) {
-        throw 'WebPort in Settings.psd1 must be an integer from 1 to 65535.'
     }
     if ($PiWorkspace -and -not $PrepareOnly) {
         throw '-PiWorkspace is only for offline -PrepareOnly.'
@@ -218,4 +218,35 @@ function Invoke-QlcDeploy {
     }
 }
 
-Export-ModuleMember -Function Invoke-QlcDeploy
+function Restore-QlcBackup {
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+    param()
+
+    $ErrorActionPreference = 'Stop'
+    $PSNativeCommandUseErrorActionPreference = $false
+    $settings = Get-QlcSettings
+    $target = $settings.Target
+    $workspace = $settings.RemoteWorkspace
+    if (-not $PSCmdlet.ShouldProcess("${target}:$workspace", 'Restore the rolling backup and reload QLC+ (clears running cues)')) {
+        return
+    }
+
+    $ssh = Get-DeploymentTool 'ssh'
+    $scope = if ($settings.UserService) { 'user' } else { 'system' }
+    $piOptions = @($workspace, $settings.Service, $scope)
+    $payload = Get-PiHelperPayload
+    $token = [guid]::NewGuid().ToString('N')
+    try {
+        $arguments = @('restore') + $piOptions + @($token, "$($settings.WebPort)")
+        Invoke-PiHelper -Ssh $ssh -Target $target -Payload $payload -PiArguments $arguments
+    } finally {
+        try {
+            $cleanupArguments = @('cleanup') + $piOptions + @($token)
+            Invoke-PiHelper -Ssh $ssh -Target $target -Payload $payload -PiArguments $cleanupArguments
+        } catch {
+            Write-Warning "Could not clean up remote staging files: $($_.Exception.Message)"
+        }
+    }
+}
+
+Export-ModuleMember -Function Invoke-QlcDeploy, Restore-QlcBackup
