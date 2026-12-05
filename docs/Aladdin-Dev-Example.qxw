@@ -38,6 +38,56 @@
    <Address>32</Address>
    <Channels>9</Channels>
   </Fixture>
+  <Function ID="0" Type="Scene" Name="Blackout">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="0">0,0</FixtureVal>
+   <FixtureVal ID="1">0,0</FixtureVal>
+  </Function>
+  <Function ID="1" Type="Scene" Name="Marketplace / Opening (Warm Amber)">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="0">0,255,4,255</FixtureVal>
+   <FixtureVal ID="1">0,255,1,255,2,160,3,60</FixtureVal>
+  </Function>
+  <Function ID="4" Type="Scene" Name="Royal Palace (Pale Gold)">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="0">0,255,4,255</FixtureVal>
+   <FixtureVal ID="1">0,255,1,255,2,210,3,130</FixtureVal>
+  </Function>
+  <Function ID="5" Type="Scene" Name="Aladdin's Home (Warm Amber)">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="0">0,255,4,255</FixtureVal>
+   <FixtureVal ID="1">0,220,1,255,2,160,3,60</FixtureVal>
+  </Function>
+  <Function ID="6" Type="Scene" Name="Dungeon (Blue)">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="0">0,255,4,255</FixtureVal>
+   <FixtureVal ID="1">0,180,1,80,2,120,3,255</FixtureVal>
+  </Function>
+  <Function ID="7" Type="Scene" Name="Cave of Wonders (Purple)">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="0">0,255,4,255</FixtureVal>
+   <FixtureVal ID="1">0,220,1,170,2,60,3,255</FixtureVal>
+  </Function>
+  <Function ID="8" Type="Scene" Name="Genie / Friend Like Me (Warm White)">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="0">0,255,4,255</FixtureVal>
+   <FixtureVal ID="1">0,255,1,255,2,230,3,200</FixtureVal>
+  </Function>
+  <Function ID="9" Type="Scene" Name="Balcony / Carpet Ride (Blue)">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="0">0,255,4,255</FixtureVal>
+   <FixtureVal ID="1">0,220,1,80,2,120,3,255</FixtureVal>
+  </Function>
+  <Function ID="10" Type="Scene" Name="Jafar's Palace (Green)">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="0">0,255,4,255</FixtureVal>
+   <FixtureVal ID="1">0,220,1,80,2,255,3,60</FixtureVal>
+  </Function>
+  <Function ID="11" Type="Scene" Name="Finale / Bows (Warm White)">
+   <Speed FadeIn="0" FadeOut="0" Duration="0"/>
+   <FixtureVal ID="0">0,255,4,255</FixtureVal>
+   <FixtureVal ID="1">0,255,1,255,2,230,3,200</FixtureVal>
+  </Function>
   </Engine>
  <VirtualConsole>
   <Frame Caption="">
