@@ -30,4 +30,4 @@ Wait for `Startup workspace installed`. Refresh the Pi's [light controls](http:/
 
 ## Choose the performance
 
-One workspace contains both chasers. In the Pi browser controls, select Littles or Biggles at the top and confirm only between shows. The selector stops both chasers before starting the chosen one at cue 1. Littles starts by default when QLC+ starts. Refreshing the page does not change the active show. In desktop QLC+, stop the other cue list before operating the desired one; use its own navigation buttons. The desktop-only global Next button and keyboard bindings were removed to avoid advancing the wrong list.
+One workspace contains the Littles and Biggles chasers. In desktop QLC+, edit the existing Virtual Console cue list and select the desired chaser. Save and deploy the workspace between performances. The original console and navigation controls are unchanged. Littles is the configured startup chaser (Engine Autostart); change that setting too if Biggles should start automatically.
