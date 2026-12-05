@@ -88,7 +88,47 @@
    <FixtureVal ID="0">0,255,4,255</FixtureVal>
    <FixtureVal ID="1">0,255,1,255,2,230,3,200</FixtureVal>
   </Function>
-  </Engine>
+  <Function ID="12" Type="Chaser" Name="Aladdin">
+   <Speed FadeIn="1000" FadeOut="1000" Duration="4294967294"/>
+   <Direction>Forward</Direction>
+   <RunOrder>SingleShot</RunOrder>
+   <SpeedModes FadeIn="Common" FadeOut="Common" Duration="Common"/>
+   <Step Number="0" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="PRESET: Start here before audience/show GO. Next = blackout before opening">1</Step>
+   <Step Number="1" FadeIn="1000" Hold="4294967294" FadeOut="1000">0</Step>
+   <Step Number="2" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.1: Opening - Lamp Vendor enters / rubs lamp; up before &quot;Salaam and good evening&quot;. #1 ARABIAN NIGHTS PART 1.">1</Step>
+   <Step Number="3" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.3: BLACKOUT - After Agrabahn 6: &quot;forced to marry against her will&quot;; before palace reveal / fanfare. Hold until Royal Palace is ready.">0</Step>
+   <Step Number="4" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.3: LIGHTS UP - Royal Palace ready; GO before next dialogue / action. See preceding blackout note.">4</Step>
+   <Step Number="5" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.6: BLACKOUT - After Jafar: &quot;Hurry, to the Cave of Wonders!&quot;; Jafar and Iago exit. Hold until Marketplace narrators; resume ARABIAN NIGHTS PART 2 is ready.">0</Step>
+   <Step Number="6" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.6: LIGHTS UP - Marketplace narrators; resume ARABIAN NIGHTS PART 2 ready; GO before next dialogue / action. See preceding blackout note.">1</Step>
+   <Step Number="7" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.8: BLACKOUT - End ARABIAN NIGHTS PART 2; #3 TO THE DESERT 1. Hold until Desert / Cave of Wonders entrance is ready.">0</Step>
+   <Step Number="8" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.8: LIGHTS UP - Desert / Cave of Wonders entrance ready; GO before next dialogue / action. See preceding blackout note.">7</Step>
+   <Step Number="9" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.9: BLACKOUT - After Jafar: &quot;There's no time to lose!&quot;; #6 ONE JUMP AHEAD. Hold until Marketplace is ready.">0</Step>
+   <Step Number="10" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.9: LIGHTS UP - Marketplace ready; GO before next dialogue / action. See preceding blackout note.">1</Step>
+   <Step Number="11" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.11: BLACKOUT - After Aladdin sings &quot;What's a guy like me to do?&quot;; before palace reveal. Hold until Palace cutaway; before Iago: &quot;There he is, boss!&quot; is ready.">0</Step>
+   <Step Number="12" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.11: LIGHTS UP - Palace cutaway; before Iago: &quot;There he is, boss!&quot; ready; GO before next dialogue / action. See preceding blackout note.">4</Step>
+   <Step Number="13" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.11: BLACKOUT - After Jafar: &quot;Ain't it the truth?&quot;; Jafar and Iago exit. Hold until Marketplace; Jasmine enters in disguise is ready.">0</Step>
+   <Step Number="14" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.11: LIGHTS UP - Marketplace; Jasmine enters in disguise ready; GO before next dialogue / action. See preceding blackout note.">1</Step>
+   <Step Number="15" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.15: BLACKOUT - After ONE JUMP AHEAD ends on p.14 and jump has landed; #7 ALADDIN'S HOME. Hold until Aladdin's home; before &quot;Wow, you live here?&quot; is ready.">0</Step>
+   <Step Number="16" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.15: LIGHTS UP - Aladdin's home; before &quot;Wow, you live here?&quot; ready; GO before next dialogue / action. See preceding blackout note.">5</Step>
+   <Step Number="17" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.17: BLACKOUT - After Jasmine sings &quot;At least he is to me&quot; and exits; #9 DUNGEON DITTY. Hold until Dungeon; before Lamp Vendor narration is ready.">0</Step>
+   <Step Number="18" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.17: LIGHTS UP - Dungeon; before Lamp Vendor narration ready; GO before next dialogue / action. See preceding blackout note.">6</Step>
+   <Step Number="19" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.20: BLACKOUT - After Jafar on p.19: &quot;To the Cave of Wonders!&quot;; #10 TO THE DESERT 2. Hold until Cave entrance; keep purple as Aladdin enters is ready.">0</Step>
+   <Step Number="20" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.20: LIGHTS UP - Cave entrance; keep purple as Aladdin enters ready; GO before next dialogue / action. See preceding blackout note.">7</Step>
+   <Step Number="21" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.21: BLACKOUT - After Jafar / Iago: &quot;No!!!&quot; and cave-closing struggle is complete. Hold until Sealed cave interior; restore before &quot;Sure is dark in here&quot; is ready.">0</Step>
+   <Step Number="22" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.21: LIGHTS UP - Sealed cave interior; restore before &quot;Sure is dark in here&quot; ready; GO before next dialogue / action. See preceding blackout note.">6</Step>
+   <Step Number="23" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.21: COLOR CHANGE, no blackout - Aladdin rubs lamp / #12 HELLO, GENIE. Hold through FRIEND LIKE ME and transformation.">8</Step>
+   <Step Number="24" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.29: BLACKOUT - After Genie: &quot;We have a Princess to impress!&quot;; #17 TO THE PALACE. Hold until Royal Palace; before Lamp Vendor narration. Hold PRINCE ALI. is ready.">0</Step>
+   <Step Number="25" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.29: LIGHTS UP - Royal Palace; before Lamp Vendor narration. Hold PRINCE ALI. ready; GO before next dialogue / action. See preceding blackout note.">4</Step>
+   <Step Number="26" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.37: BLACKOUT - After PRINCE ALI completes; #19 BALCONY. Hold until Jasmine's balcony; before Lamp Vendor narration is ready.">0</Step>
+   <Step Number="27" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.37: LIGHTS UP - Jasmine's balcony; before Lamp Vendor narration ready; GO before next dialogue / action. See preceding blackout note.">9</Step>
+   <Step Number="28" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.40: BLACKOUT - After Aladdin: &quot;There's a whole new world out there, just waiting for us&quot;; before carpet flight / night-sky reveal. Hold until Carpet ride; restore before movement and first sung line is ready.">0</Step>
+   <Step Number="29" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.40: LIGHTS UP - Carpet ride; restore before movement and first sung line ready; GO before next dialogue / action. See preceding blackout note.">9</Step>
+   <Step Number="30" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.43: BLACKOUT - After A WHOLE NEW WORLD ends; #21 BACK TO REALITY. Hold until Jafar's palace; before Lamp Vendor narration is ready.">0</Step>
+   <Step Number="31" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.43: LIGHTS UP - Jafar's palace; before Lamp Vendor narration ready; GO before next dialogue / action. See preceding blackout note.">10</Step>
+   <Step Number="32" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.50: COLOR CHANGE, no blackout - Jafar and Iago disappear; before Aladdin: &quot;See ya... wouldn't wanna be ya!&quot; Hold through ending and ALL bows.">11</Step>
+   <Step Number="33" FadeIn="1000" Hold="4294967294" FadeOut="1000" Note="p.56: FINAL BLACKOUT - final musical button after ALL bows; DJINN make EVERYONE disappear. End of show: do not press Next again.">0</Step>
+  </Function>
+ </Engine>
  <VirtualConsole>
   <Frame Caption="">
    <Appearance>
